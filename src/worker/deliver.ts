@@ -120,6 +120,11 @@ export async function deliverEvent(
 
   if (!rateLimit.allowed) {
     await rescheduleRateLimited(event.id, Math.max(50, rateLimit.retryAfterMs));
+    if (env.NODE_ENV !== 'test') {
+      console.log(
+        `[worker] event=${event.id} status=rate_limited retry_after=${rateLimit.retryAfterMs}ms`,
+      );
+    }
     return 'rate_limited';
   }
 
@@ -168,6 +173,11 @@ export async function deliverEvent(
         responseSnippet: snippet,
         latencyMs,
       });
+      if (env.NODE_ENV !== 'test') {
+        console.log(
+          `[worker] event=${event.id} attempt=${nextAttemptNumber} status=delivered http=${response.status} latency=${latencyMs}ms`,
+        );
+      }
       return 'delivered';
     }
 
@@ -180,7 +190,7 @@ export async function deliverEvent(
           retryAfterHeader: response.headers.get('retry-after'),
         });
 
-    return await recordDeliveryFailure({
+    const nextState = await recordDeliveryFailure({
       eventId: event.id,
       endpointId: event.endpoint_id,
       attemptNumber: nextAttemptNumber,
@@ -192,6 +202,12 @@ export async function deliverEvent(
       permanentFailure,
       retryDelayMs,
     });
+    if (env.NODE_ENV !== 'test') {
+      console.log(
+        `[worker] event=${event.id} attempt=${nextAttemptNumber} status=${nextState} http=${response.status} latency=${latencyMs}ms`,
+      );
+    }
+    return nextState;
   } catch (err) {
     const latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
     const message =
@@ -202,7 +218,7 @@ export async function deliverEvent(
       maxDelayMs: options.maxBackoffMs,
     });
 
-    return await recordDeliveryFailure({
+    const nextState = await recordDeliveryFailure({
       eventId: event.id,
       endpointId: event.endpoint_id,
       attemptNumber: nextAttemptNumber,
@@ -214,5 +230,11 @@ export async function deliverEvent(
       permanentFailure: false,
       retryDelayMs,
     });
+    if (env.NODE_ENV !== 'test') {
+      console.log(
+        `[worker] event=${event.id} attempt=${nextAttemptNumber} status=${nextState} error="${message}" latency=${latencyMs}ms`,
+      );
+    }
+    return nextState;
   }
 }

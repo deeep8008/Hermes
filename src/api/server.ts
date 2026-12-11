@@ -23,6 +23,20 @@ export function buildServer(options: ServerOptions = {}): {
     bodyLimit: 1024 * 1024, // 1 MiB max webhook event payload
   });
 
+  // Accept empty or form-encoded POST bodies cleanly (e.g., PowerShell Invoke-RestMethod on /replay).
+  app.addContentTypeParser(
+    'application/x-www-form-urlencoded',
+    { parseAs: 'string' },
+    (_req, body, done) => {
+      const trimmed = typeof body === 'string' ? body.trim() : '';
+      if (!trimmed) {
+        done(null, undefined);
+        return;
+      }
+      done(null, Object.fromEntries(new URLSearchParams(trimmed)));
+    },
+  );
+
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof AppError) {
       return reply.status(error.statusCode).send({
@@ -54,7 +68,7 @@ export function buildServer(options: ServerOptions = {}): {
     });
   });
 
-  app.get('/health', async (_request, reply) => {
+  app.get('/health', { logLevel: 'silent' }, async (_request, reply) => {
     await pool.query('SELECT 1');
     const pong = await redis.ping();
     return reply.send({

@@ -388,11 +388,12 @@ describe('Hermes Integration, Multi-Worker Concurrency & Chaos Suite', () => {
       expect(detail400.status).toBe('dead_letter');
       expect(detail400.attempts).toBe(1);
 
-      // Fix receiver bug and replay the dead-lettered event.
+      // Fix receiver bug and replay the dead-lettered event (even with PowerShell default form header).
       allow400Replay = true;
       const replayRes = await app.inject({
         method: 'POST',
         url: `/events/${id400}/replay`,
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
       });
       expect(replayRes.statusCode).toBe(202);
 
