@@ -1,0 +1,32 @@
+{
+  "name": "hermes",
+  "version": "0.1.0",
+  "description": "High-concurrency webhook ingestion and guaranteed-delivery engine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "migrate": "tsx src/db/migrate.ts",
+    "dev:api": "tsx watch src/api/index.ts",
+    "dev:worker": "tsx watch src/worker/index.ts",
+    "start:api": "tsx src/api/index.ts",
+    "start:worker": "tsx src/worker/index.ts",
+    "test": "vitest run",
+    "benchmark": "tsx scripts/benchmark.ts"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "fastify": "^5.8.4",
+    "ioredis": "^5.10.1",
+    "pg": "^8.13.3",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^4.1.4"
+  }
+}
