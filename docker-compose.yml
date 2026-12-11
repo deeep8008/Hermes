@@ -30,6 +30,65 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    build: .
+    container_name: hermes-migrate
+    command: ["node", "dist/db/migrate.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://hermes:hermes@postgres:5432/hermes
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    container_name: hermes-api
+    command: ["node", "dist/api/index.js"]
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://hermes:hermes@postgres:5432/hermes
+      REDIS_URL: redis://redis:6379
+      ALLOW_PRIVATE_NETWORK_TARGETS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: .
+    container_name: hermes-worker
+    command: ["node", "dist/worker/index.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://hermes:hermes@postgres:5432/hermes
+      REDIS_URL: redis://redis:6379
+      WORKER_CONCURRENCY: 10
+      DELIVERY_TIMEOUT_MS: 5000
+      MAX_RETRY_ATTEMPTS: 5
+      LEASE_DURATION_SECONDS: 30
+      ALLOW_PRIVATE_NETWORK_TARGETS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   hermes_pg_data:
   hermes_redis_data:

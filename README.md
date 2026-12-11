@@ -92,13 +92,21 @@ scripts/
 
 ## Quickstart
 
+### Option A: One-Command Full Stack (Docker Compose)
+```bash
+docker compose up -d --build --wait
+curl http://localhost:3000/health
+```
+This boots PostgreSQL 16, Redis 7, runs migrations (`migrate`), and starts both `api` (port `3000`) and `worker`.
+
+### Option B: Local Development
 ```bash
 # 1. Install dependencies & configure env
 npm install
 cp .env.example .env
 
-# 2. Start PostgreSQL 16 and Redis 7
-docker compose up -d --wait
+# 2. Start PostgreSQL 16 and Redis 7 only
+docker compose up -d --wait postgres redis
 
 # 3. Run database migrations
 npm run migrate
