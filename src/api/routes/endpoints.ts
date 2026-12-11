@@ -50,6 +50,16 @@ export function registerEndpointRoutes(app: FastifyInstance): void {
     return reply.status(201).send(endpoint);
   });
 
+  app.get('/endpoints', async (_request, reply) => {
+    const { rows } = await pool.query<Omit<EndpointRow, 'secret'>>(
+      `SELECT id, url, rate_limit_per_sec, rate_limit_burst, is_active, created_at, updated_at
+       FROM endpoints
+       ORDER BY created_at DESC
+       LIMIT 50`,
+    );
+    return reply.send({ endpoints: rows });
+  });
+
   app.get('/endpoints/:id', async (request, reply) => {
     const params = validateSchema(uuidParamsSchema, request.params);
 

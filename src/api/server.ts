@@ -3,8 +3,10 @@ import type { Redis } from 'ioredis';
 import { pool } from '../db/pool.js';
 import { createRedisClient } from '../redis/client.js';
 import { AppError } from './errors.js';
+import { registerDemoRoutes } from './routes/demo.js';
 import { registerEndpointRoutes } from './routes/endpoints.js';
 import { registerEventRoutes } from './routes/events.js';
+import { registerUiRoute } from './ui.js';
 
 export interface ServerOptions {
   logger?: boolean;
@@ -78,6 +80,8 @@ export function buildServer(options: ServerOptions = {}): {
     });
   });
 
+  registerUiRoute(app);
+  registerDemoRoutes(app);
   registerEndpointRoutes(app);
   registerEventRoutes(app, redis);
 

@@ -180,6 +180,14 @@ describe('Hermes Integration, Multi-Worker Concurrency & Chaos Suite', () => {
     expect(ep1Get.statusCode).toBe(200);
     expect(ep1Get.json()).not.toHaveProperty('secret');
 
+    const epList = await app.inject({ method: 'GET', url: '/endpoints' });
+    expect(epList.statusCode).toBe(200);
+    expect(
+      (epList.json() as { endpoints: Array<{ id: string }> }).endpoints.some(
+        (e) => e.id === ep1.id,
+      ),
+    ).toBe(true);
+
     const ep2Res = await app.inject({
       method: 'POST',
       url: '/endpoints',
@@ -594,5 +602,42 @@ describe('Hermes Integration, Multi-Worker Concurrency & Chaos Suite', () => {
       await worker.stop();
       await receiver.stop();
     }
+  });
+
+  it('serves the web console UI, event list summary, and built-in demo receiver routes', async () => {
+    const uiRes = await app.inject({ method: 'GET', url: '/' });
+    expect(uiRes.statusCode).toBe(200);
+    expect(uiRes.headers['content-type']).toContain('text/html');
+    expect(uiRes.body).toContain('Hermes');
+
+    const modeRes = await app.inject({
+      method: 'POST',
+      url: '/_demo/mode',
+      payload: { mode: '400' },
+    });
+    expect(modeRes.statusCode).toBe(200);
+
+    const hookRes = await app.inject({
+      method: 'POST',
+      url: '/_demo/receiver',
+      headers: {
+        'x-hermes-event-id': 'evt-demo',
+        'x-hermes-event-type': 'order.paid',
+        'x-hermes-delivery-attempt': '1',
+        'x-hermes-signature': 't=1,v1=abc',
+      },
+      payload: { ok: true },
+    });
+    expect(hookRes.statusCode).toBe(400);
+
+    const stateRes = await app.inject({ method: 'GET', url: '/_demo/state' });
+    expect(stateRes.statusCode).toBe(200);
+    const state = stateRes.json() as { mode: string; received: Array<{ event_id: string }> };
+    expect(state.mode).toBe('400');
+    expect(state.received[0]?.event_id).toBe('evt-demo');
+
+    const eventsRes = await app.inject({ method: 'GET', url: '/events' });
+    expect(eventsRes.statusCode).toBe(200);
+    expect(eventsRes.json()).toHaveProperty('summary');
   });
 });

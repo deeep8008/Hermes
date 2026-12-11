@@ -95,9 +95,8 @@ scripts/
 ### Option A: One-Command Full Stack (Docker Compose)
 ```bash
 docker compose up -d --build --wait
-curl http://localhost:3000/health
 ```
-This boots PostgreSQL 16, Redis 7, runs migrations (`migrate`), and starts both `api` (port `3000`) and `worker`.
+Open **`http://localhost:3000`** for the built-in **Hermes Webhook Console** (1-click demo endpoint, event burst testing, simulated receiver mode toggles, live delivery logs, and DLQ replay), or hit `/health` directly.
 
 ### Option B: Local Development
 ```bash
@@ -120,11 +119,12 @@ npm run dev:worker
 
 ## API Reference
 
+- `GET /` — Built-in Web Console (live event inspector, burst sender, simulated receiver, and DLQ replay).
 - `GET /health` — Verifies PostgreSQL and Redis connectivity.
 - `POST /endpoints` — Registers a target URL and returns a one-time `whsec_...` HMAC secret.
-- `GET /endpoints/:id` — Returns endpoint config (HMAC secret omitted).
+- `GET /endpoints` & `GET /endpoints/:id` — Lists/inspects endpoints (HMAC secret omitted).
 - `POST /events` — Durably ingests a webhook event (`202` on create, `200` on idempotent replay, `409` on payload mismatch).
-- `GET /events/:id` — Returns event state and ordered `delivery_logs`.
+- `GET /events` & `GET /events/:id` — Lists events with status counts, or returns an event and ordered `delivery_logs`.
 - `POST /events/:id/replay` — Re-queues a `dead_letter` or completed event for immediate redelivery.
 
 ---

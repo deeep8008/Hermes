@@ -17,6 +17,7 @@ const envSchema = z.object({
   MAX_RETRY_ATTEMPTS: z.coerce.number().int().min(1).max(25).default(5),
   LEASE_DURATION_SECONDS: z.coerce.number().int().min(5).max(600).default(30),
   ALLOW_PRIVATE_NETWORK_TARGETS: booleanStringSchema,
+  DEMO_RECEIVER_URL: z.string().url().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

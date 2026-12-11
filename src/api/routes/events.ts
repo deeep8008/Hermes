@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Redis } from 'ioredis';
+import { z } from 'zod';
 import { env } from '../../config/env.js';
 import { pool, withTransaction } from '../../db/pool.js';
 import { signalWorkerWakeup } from '../../redis/client.js';
@@ -126,6 +127,47 @@ export function registerEventRoutes(app: FastifyInstance, redis: Redis): void {
       status: result.event.status,
       deduplicated: result.deduplicated,
       created_at: result.event.created_at,
+    });
+  });
+
+  app.get('/events', async (request, reply) => {
+    const querySchema = z.object({
+      status: z
+        .enum(['pending', 'processing', 'retrying', 'delivered', 'dead_letter'])
+        .optional(),
+      limit: z.coerce.number().int().min(1).max(100).default(50),
+    });
+    const query = validateSchema(querySchema, request.query);
+
+    const [eventsRes, countsRes] = await Promise.all([
+      query.status
+        ? pool.query<EventRow>(
+            `SELECT * FROM events WHERE status = $1 ORDER BY created_at DESC LIMIT $2`,
+            [query.status, query.limit],
+          )
+        : pool.query<EventRow>(
+            `SELECT * FROM events ORDER BY created_at DESC LIMIT $1`,
+            [query.limit],
+          ),
+      pool.query<{ status: EventRow['status']; count: number }>(
+        `SELECT status, COUNT(*)::int AS count FROM events GROUP BY status`,
+      ),
+    ]);
+
+    const summary = {
+      pending: 0,
+      processing: 0,
+      retrying: 0,
+      delivered: 0,
+      dead_letter: 0,
+    };
+    for (const row of countsRes.rows) {
+      summary[row.status] = row.count;
+    }
+
+    return reply.send({
+      summary,
+      events: eventsRes.rows,
     });
   });
 

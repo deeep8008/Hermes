@@ -55,6 +55,7 @@ services:
       DATABASE_URL: postgres://hermes:hermes@postgres:5432/hermes
       REDIS_URL: redis://redis:6379
       ALLOW_PRIVATE_NETWORK_TARGETS: "true"
+      DEMO_RECEIVER_URL: http://api:3000/_demo/receiver
     depends_on:
       postgres:
         condition: service_healthy
